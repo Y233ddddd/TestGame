@@ -3,7 +3,7 @@ using Godot;
 namespace TowerDefense;
 
 /// <summary>
-/// 地图路径：定义敌人行走的固定蛇形路径点与固定塔位，并负责绘制占位图形。
+/// 地图路径：定义敌人行走的固定蛇形路径点与固定塔位，并负责绘制废土占位图形。
 /// </summary>
 public partial class Path : Node2D
 {
@@ -29,7 +29,7 @@ public partial class Path : Node2D
         new Vector2(1280f, 480f),
     };
 
-    /// <summary>固定塔位（10 个，均匀分布在路径两侧）。M1 只画占位标记，不实现建塔。</summary>
+    /// <summary>固定塔位（10 个，均匀分布在路径两侧）。</summary>
     public static readonly Vector2[] TowerSlots =
     {
         new Vector2(150f, 100f),
@@ -44,11 +44,13 @@ public partial class Path : Node2D
         new Vector2(790f, 340f),
     };
 
-    private static readonly Color PathColor = new Color(0.4f, 0.4f, 0.42f);
-    private static readonly Color TowerSlotColor = new Color(0.95f, 0.8f, 0.25f);
-    private static readonly Color TowerSlotOutline = new Color(0.15f, 0.15f, 0.15f);
-    private static readonly Color EntranceColor = new Color(0.2f, 0.9f, 0.3f);
-    private static readonly Color ExitColor = new Color(0.9f, 0.2f, 0.25f);
+    // 末日废土配色：地面冷灰黑、公路冷灰、建塔位冷绿、出口血红。
+    private static readonly Color GroundColor = new Color(0.078f, 0.086f, 0.102f);   // 废墟夜色
+    private static readonly Color PathColor = new Color(0.24f, 0.26f, 0.29f);         // 废土公路
+    private static readonly Color TowerSlotColor = new Color(0.45f, 0.70f, 0.35f);    // 建塔位
+    private static readonly Color TowerSlotOutline = new Color(0.08f, 0.09f, 0.10f);
+    private static readonly Color EntranceColor = new Color(0.55f, 0.90f, 0.30f);     // 入口 辐射绿
+    private static readonly Color ExitColor = new Color(0.70f, 0.19f, 0.15f);         // 出口 血红
 
     public override void _Ready()
     {
@@ -57,6 +59,9 @@ public partial class Path : Node2D
 
     public override void _Draw()
     {
+        // 0) 废土地面底色（整屏冷灰黑，覆盖默认清屏色）
+        DrawRect(new Rect2(Vector2.Zero, new Vector2(1280f, 720f)), GroundColor);
+
         // 1) 画路径灰色带：每段粗线 + 转角圆，保证连贯
         for (int i = 0; i < Waypoints.Length - 1; i++)
         {

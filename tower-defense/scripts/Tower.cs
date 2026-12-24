@@ -5,18 +5,18 @@ namespace TowerDefense;
 /// <summary>塔类型。</summary>
 public enum TowerType
 {
-    Arrow,  // 箭塔：单体、高射速
-    Cannon, // 炮塔：范围溅射
-    Mage,   // 法师：高伤、远射程
+    MachineGun, // 机枪哨塔：单体、高射速
+    Grenade,    // 榴弹炮塔：范围溅射
+    Sniper,     // 狙击塔：高伤、远射程
 }
 
 /// <summary>
 /// 塔：索敌、攻击、发射子弹/炮弹。
-/// M3：支持 3 级升级（只提升伤害，攻速/射程按类型固定），累计投入用于卖塔返还。
+/// 支持 3 级升级（只提升伤害，攻速/射程按类型固定），累计投入用于卖塔返还。
 /// </summary>
 public partial class Tower : Node2D
 {
-    /// <summary>炮塔溅射半径（像素）。</summary>
+    /// <summary>榴弹炮塔溅射半径（像素）。</summary>
     public const float SplashRadius = 70f;
 
     /// <summary>最高等级。</summary>
@@ -28,17 +28,17 @@ public partial class Tower : Node2D
     /// <summary>三种塔的升级费用（L1→L2、L2→L3）。</summary>
     public static readonly int[,] UpgradeCosts =
     {
-        { 40, 60 }, // 箭塔
-        { 60, 90 }, // 炮塔
-        { 50, 80 }, // 法师
+        { 40, 60 }, // 机枪哨塔
+        { 60, 90 }, // 榴弹炮塔
+        { 50, 80 }, // 狙击塔
     };
 
     /// <summary>三级伤害（[类型][等级-1]）。</summary>
     private static readonly float[][] DamageByType =
     {
-        new float[] { 20f, 35f, 55f },   // 箭塔
-        new float[] { 35f, 60f, 90f },   // 炮塔
-        new float[] { 40f, 70f, 110f },  // 法师
+        new float[] { 20f, 35f, 55f },   // 机枪哨塔
+        new float[] { 35f, 60f, 90f },   // 榴弹炮塔
+        new float[] { 40f, 70f, 110f },  // 狙击塔
     };
 
     /// <summary>攻击间隔（秒，按类型）。</summary>
@@ -47,7 +47,7 @@ public partial class Tower : Node2D
     /// <summary>射程（像素，按类型）。</summary>
     private static readonly float[] RangeByType = { 180f, 160f, 220f };
 
-    [Export] public TowerType Type { get; set; } = TowerType.Arrow;
+    [Export] public TowerType Type { get; set; } = TowerType.MachineGun;
     [Export] public PackedScene ProjectileScene { get; set; }
 
     public int Level { get; private set; } = 1;
@@ -61,6 +61,15 @@ public partial class Tower : Node2D
     public bool IsMaxLevel => Level >= MaxLevel;
 
     private float _cooldown = 0f;
+
+    /// <summary>塔的中文显示名（供面板/日志统一换皮文案）。</summary>
+    public static string DisplayName(TowerType type) => type switch
+    {
+        TowerType.MachineGun => "机枪哨塔",
+        TowerType.Grenade => "榴弹炮塔",
+        TowerType.Sniper => "狙击塔",
+        _ => "哨塔",
+    };
 
     public override void _Ready()
     {
@@ -167,17 +176,18 @@ public partial class Tower : Node2D
         Projectile projectile = ProjectileScene.Instantiate<Projectile>();
         currentScene.AddChild(projectile);
         projectile.GlobalPosition = GlobalPosition;
-        projectile.Init(target, Damage, Type == TowerType.Cannon);
+        projectile.Init(target, Damage, Type == TowerType.Grenade);
     }
 
     public override void _Draw()
     {
+        // 末日哨塔配色：灰/金属冷色，随等级加深。
         Color body = Type switch
         {
-            TowerType.Arrow => new Color(0.25f, 0.75f, 0.35f),
-            TowerType.Cannon => new Color(0.65f, 0.4f, 0.25f),
-            TowerType.Mage => new Color(0.55f, 0.4f, 0.85f),
-            _ => new Color(0.5f, 0.5f, 0.5f),
+            TowerType.MachineGun => new Color(0.42f, 0.45f, 0.50f),
+            TowerType.Grenade => new Color(0.45f, 0.47f, 0.38f),
+            TowerType.Sniper => new Color(0.36f, 0.50f, 0.54f),
+            _ => new Color(0.45f, 0.45f, 0.45f),
         };
         // 升级可见变化：圆半径随等级 +2，颜色随等级变深。
         float radius = 14f + (Level - 1) * 2f; // L1=14、L2=16、L3=18

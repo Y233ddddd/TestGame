@@ -5,7 +5,7 @@ using System.Linq;
 namespace TowerDefense;
 
 /// <summary>
-/// 游戏统筹：挂载地图、启动波次；管理金币/生命；按 Path.TowerSlots 创建塔位；
+/// 游戏统筹：挂载地图、启动波次；管理废料/防线耐久；按 Path.TowerSlots 创建塔位；
 /// 连接敌人死亡/漏怪信号、管理建塔/升级/卖塔面板、点击敌人看血量、胜负判定。
 /// </summary>
 public partial class GameManager : Node2D
@@ -31,10 +31,10 @@ public partial class GameManager : Node2D
     private int _aliveEnemies = 0;
     private bool _gameOver = false;
 
-    /// <summary>金币变化信号（金币 setter 里自动 emit）。</summary>
+    /// <summary>废料变化信号（废料 setter 里自动 emit，沿用 Gold 内部命名）。</summary>
     [Signal] public delegate void GoldChangedEventHandler(int gold);
 
-    /// <summary>生命变化信号（漏怪扣血时 emit）。</summary>
+    /// <summary>防线耐久变化信号（漏怪扣耐久时 emit，沿用 Lives 内部命名）。</summary>
     [Signal] public delegate void LivesChangedEventHandler(int lives);
 
     public int Gold
@@ -67,7 +67,7 @@ public partial class GameManager : Node2D
 
     public override void _Ready()
     {
-        GD.Print($"[TowerDefense] M4 启动：初始金币 {Gold}，生命 {Lives}。");
+        GD.Print($"[TowerDefense] 启动：初始废料 {Gold}，防线耐久 {Lives}。");
 
         _map = GetNodeOrNull<Path>("Map");
         if (_map == null)
@@ -97,12 +97,12 @@ public partial class GameManager : Node2D
 
         if (testUpgrade)
         {
-            // 升级/卖塔测试桩：不启动波次，避免敌人干扰金币序列。
+            // 升级/卖塔测试桩：不启动波次，避免敌人干扰废料序列。
             UpgradeForTest();
         }
         else if (testFail)
         {
-            // 失败分支测试桩：不建塔，敌人全部漏怪直到生命归零。
+            // 失败分支测试桩：不建塔，敌人全部漏怪直到防线耐久归零。
             GD.Print("[GameManager] --test-fail 测试桩：不建塔，验证失败分支。");
             _waveManager.Start();
         }
@@ -253,7 +253,7 @@ public partial class GameManager : Node2D
         }
         _aliveEnemies--;
         Gold += gold;
-        GD.Print($"[GameManager] 敌人死亡，掉落 +{gold} 金币，当前金币 {Gold}。");
+        GD.Print($"[GameManager] 丧尸死亡，掉落 +{gold} 废料，当前废料 {Gold}。");
         CheckGameResult();
     }
 
@@ -267,11 +267,11 @@ public partial class GameManager : Node2D
         if (Lives > 0)
         {
             Lives--;
-            GD.Print($"[GameManager] 敌人漏过，生命 -1，当前生命 {Lives}。");
+            GD.Print($"[GameManager] 丧尸突破防线，防线耐久 -1，当前防线耐久 {Lives}。");
         }
         else
         {
-            GD.Print("[GameManager] 敌人漏过，生命已为 0。");
+            GD.Print("[GameManager] 丧尸突破防线，防线耐久已为 0。");
         }
         CheckGameResult();
     }
@@ -279,10 +279,10 @@ public partial class GameManager : Node2D
     private void OnWaveCompleted(int waveIndex)
     {
         Gold += WaveReward;
-        GD.Print($"[GameManager] 第 {waveIndex + 1} 波通关奖励 +{WaveReward}，当前金币 {Gold}。");
+        GD.Print($"[GameManager] 第 {waveIndex + 1} 波通关奖励 +{WaveReward}，当前废料 {Gold}。");
     }
 
-    /// <summary>胜负判定：生命归零失败；8 波出完且场上无存活敌人胜利。</summary>
+    /// <summary>胜负判定：防线耐久归零失败；8 波出完且场上无存活丧尸胜利。</summary>
     private void CheckGameResult()
     {
         if (_gameOver)
@@ -293,7 +293,7 @@ public partial class GameManager : Node2D
         if (Lives <= 0)
         {
             _gameOver = true;
-            GD.Print($"[GameManager] 游戏结束：失败！生命归零，最终金币 {Gold}。");
+            GD.Print($"[GameManager] 游戏结束：防线失守！防线耐久归零，最终废料 {Gold}。");
             ShowResult(false);
             return;
         }
@@ -301,14 +301,15 @@ public partial class GameManager : Node2D
         if (_waveManager.AllWavesDone && _aliveEnemies == 0)
         {
             _gameOver = true;
-            GD.Print($"[GameManager] 游戏结束：胜利！剩余生命 {Lives}，最终金币 {Gold}。");
+            GD.Print($"[GameManager] 游戏结束：守住了！剩余防线耐久 {Lives}，最终废料 {Gold}。");
             ShowResult(true);
         }
     }
 
     private void ShowResult(bool win)
     {
-        _resultLabel.Text = win ? "胜利！" : "失败！";
+        _resultLabel.Text = win ? "守住了！" : "防线失守！";
+        _resultLabel.AddThemeColorOverride("font_color", win ? WastelandTheme.Accent : WastelandTheme.Danger);
         _resultLabel.Visible = true;
         _waveManager.Stop();
     }
@@ -373,13 +374,13 @@ public partial class GameManager : Node2D
         int cost = Tower.Costs[(int)towerType];
         if (Gold < cost)
         {
-            GD.Print($"[GameManager] 金币不足：建 {towerType} 需 {cost}，当前 {Gold}。");
+            GD.Print($"[GameManager] 废料不足：建 {Tower.DisplayName(towerType)} 需 {cost}，当前 {Gold}。");
             return;
         }
 
         Gold -= cost;
         _selectedSlot.BuildTower(towerType);
-        GD.Print($"[GameManager] 建造 {towerType} 花费 {cost}，剩余金币 {Gold}。");
+        GD.Print($"[GameManager] 建造 {Tower.DisplayName(towerType)} 花费 {cost}，剩余废料 {Gold}。");
         _buildPanel.Visible = false;
         _selectedSlot = null;
     }
@@ -401,13 +402,13 @@ public partial class GameManager : Node2D
         int cost = tower.GetUpgradeCost();
         if (Gold < cost)
         {
-            GD.Print($"[GameManager] 金币不足：升级需 {cost}，当前 {Gold}。");
+            GD.Print($"[GameManager] 废料不足：升级需 {cost}，当前 {Gold}。");
             return;
         }
 
         Gold -= cost;
         tower.Upgrade();
-        GD.Print($"[GameManager] 升级 {tower.Type} 到 Lv{tower.Level} 花费 {cost}，伤害 {tower.Damage:0}，剩余金币 {Gold}。");
+        GD.Print($"[GameManager] 升级 {Tower.DisplayName(tower.Type)} 到 Lv{tower.Level} 花费 {cost}，伤害 {tower.Damage:0}，剩余废料 {Gold}。");
         _towerPanel.Refresh(tower);
     }
 
@@ -420,25 +421,25 @@ public partial class GameManager : Node2D
 
         int refund = _selectedSlot.SellTower();
         Gold += refund;
-        GD.Print($"[GameManager] 卖出塔返还 {refund} 金币，当前金币 {Gold}。");
+        GD.Print($"[GameManager] 卖出塔返还 {refund} 废料，当前废料 {Gold}。");
         _towerPanel.Visible = false;
         _selectedSlot = null;
     }
 
-    /// <summary>测试桩：建满 10 座满级塔（覆盖整条路径，跳过面板、不扣金币），验证胜利分支。</summary>
+    /// <summary>测试桩：建满 10 座满级塔（覆盖整条路径，跳过面板、不扣废料），验证胜利分支。</summary>
     private void AutoBuildForTest()
     {
-        GD.Print("[GameManager] --test-autobuild 测试桩：建满 10 座满级塔（不扣金币）。");
-        BuildAndMax(0, TowerType.Arrow);
-        BuildAndMax(1, TowerType.Mage);
-        BuildAndMax(2, TowerType.Arrow);
-        BuildAndMax(3, TowerType.Mage);
-        BuildAndMax(4, TowerType.Mage);
-        BuildAndMax(5, TowerType.Cannon);
-        BuildAndMax(6, TowerType.Mage);
-        BuildAndMax(7, TowerType.Cannon);
-        BuildAndMax(8, TowerType.Cannon);
-        BuildAndMax(9, TowerType.Arrow);
+        GD.Print("[GameManager] --test-autobuild 测试桩：建满 10 座满级塔（不扣废料）。");
+        BuildAndMax(0, TowerType.MachineGun);
+        BuildAndMax(1, TowerType.Sniper);
+        BuildAndMax(2, TowerType.MachineGun);
+        BuildAndMax(3, TowerType.Sniper);
+        BuildAndMax(4, TowerType.Sniper);
+        BuildAndMax(5, TowerType.Grenade);
+        BuildAndMax(6, TowerType.Sniper);
+        BuildAndMax(7, TowerType.Grenade);
+        BuildAndMax(8, TowerType.Grenade);
+        BuildAndMax(9, TowerType.MachineGun);
         GD.Print("[GameManager] 已建满 10 座满级塔。");
     }
 
@@ -457,7 +458,7 @@ public partial class GameManager : Node2D
         }
     }
 
-    /// <summary>测试桩：slot0 建箭塔→升级 L2/L3→卖塔，验证金币序列 200→140→100→40→152。</summary>
+    /// <summary>测试桩：slot0 建机枪哨塔→升级 L2/L3→卖塔，验证废料序列 200→140→100→40→152。</summary>
     private void UpgradeForTest()
     {
         GD.Print("[GameManager] --test-upgrade 测试桩：建塔→升级→卖塔。");
@@ -469,11 +470,11 @@ public partial class GameManager : Node2D
 
         TowerSlot slot = _slots[0];
 
-        // 建箭塔 -60
-        int buildCost = Tower.Costs[(int)TowerType.Arrow];
-        slot.BuildTower(TowerType.Arrow);
+        // 建机枪哨塔 -60
+        int buildCost = Tower.Costs[(int)TowerType.MachineGun];
+        slot.BuildTower(TowerType.MachineGun);
         Gold -= buildCost;
-        GD.Print($"[GameManager] 建箭塔(-{buildCost})，金币 {Gold}。");
+        GD.Print($"[GameManager] 建机枪哨塔(-{buildCost})，废料 {Gold}。");
 
         Tower tower = slot.Tower;
 
@@ -481,17 +482,17 @@ public partial class GameManager : Node2D
         int costL2 = tower.GetUpgradeCost();
         Gold -= costL2;
         tower.Upgrade();
-        GD.Print($"[GameManager] 升级 L2(-{costL2})，Lv{tower.Level} 伤害 {tower.Damage:0}，金币 {Gold}。");
+        GD.Print($"[GameManager] 升级 L2(-{costL2})，Lv{tower.Level} 伤害 {tower.Damage:0}，废料 {Gold}。");
 
         // 升级 L3
         int costL3 = tower.GetUpgradeCost();
         Gold -= costL3;
         tower.Upgrade();
-        GD.Print($"[GameManager] 升级 L3(-{costL3})，Lv{tower.Level} 伤害 {tower.Damage:0}，金币 {Gold}。");
+        GD.Print($"[GameManager] 升级 L3(-{costL3})，Lv{tower.Level} 伤害 {tower.Damage:0}，废料 {Gold}。");
 
         // 卖塔 +112
         int refund = slot.SellTower();
         Gold += refund;
-        GD.Print($"[GameManager] 卖塔(+{refund})，金币 {Gold}。");
+        GD.Print($"[GameManager] 卖塔(+{refund})，废料 {Gold}。");
     }
 }

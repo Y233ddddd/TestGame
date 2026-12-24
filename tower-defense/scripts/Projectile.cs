@@ -3,7 +3,7 @@ using Godot;
 namespace TowerDefense;
 
 /// <summary>
-/// 子弹/炮弹：从塔飞向目标敌人，命中后对敌人扣血；炮塔炮弹命中时做范围溅射。
+/// 子弹/炮弹：从塔飞向目标丧尸，命中后扣血；榴弹炮弹命中时做范围溅射。
 /// </summary>
 public partial class Projectile : Node2D
 {
@@ -87,6 +87,6 @@ public partial class Projectile : Node2D
 
     public override void _Draw()
     {
-        DrawCircle(Vector2.Zero, 4f, new Color(0.95f, 0.9f, 0.3f));
+        DrawCircle(Vector2.Zero, 4f, new Color(0.70f, 0.95f, 0.40f));
     }
 }

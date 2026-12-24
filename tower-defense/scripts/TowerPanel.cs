@@ -16,20 +16,23 @@ public partial class TowerPanel : Control
 
     public override void _Ready()
     {
+        Theme = WastelandTheme.BuildPanelTheme();
+
         _infoLabel = new Label();
         _infoLabel.Position = new Vector2(0f, 0f);
         _infoLabel.AddThemeFontSizeOverride("font_size", 18);
+        _infoLabel.AddThemeColorOverride("font_color", WastelandTheme.Text);
         AddChild(_infoLabel);
 
         _upgradeButton = new Button();
         _upgradeButton.Position = new Vector2(0f, 32f);
-        _upgradeButton.Size = new Vector2(180f, 34f);
+        _upgradeButton.Size = new Vector2(200f, 34f);
         _upgradeButton.Pressed += () => EmitSignal(SignalName.UpgradeClicked);
         AddChild(_upgradeButton);
 
         _sellButton = new Button();
         _sellButton.Position = new Vector2(0f, 70f);
-        _sellButton.Size = new Vector2(180f, 34f);
+        _sellButton.Size = new Vector2(200f, 34f);
         _sellButton.Pressed += () => EmitSignal(SignalName.SellClicked);
         AddChild(_sellButton);
     }
@@ -37,13 +40,7 @@ public partial class TowerPanel : Control
     /// <summary>按给定塔刷新面板显示（类型/等级/伤害、升级费、卖价）。</summary>
     public void Refresh(Tower tower)
     {
-        string typeName = tower.Type switch
-        {
-            TowerType.Arrow => "箭塔",
-            TowerType.Cannon => "炮塔",
-            TowerType.Mage => "法师",
-            _ => "塔",
-        };
+        string typeName = Tower.DisplayName(tower.Type);
         _infoLabel.Text = $"{typeName} Lv{tower.Level}  伤害 {tower.Damage:0}";
 
         if (tower.IsMaxLevel)
@@ -53,11 +50,11 @@ public partial class TowerPanel : Control
         }
         else
         {
-            _upgradeButton.Text = $"升级 ({tower.GetUpgradeCost()} 金)";
+            _upgradeButton.Text = $"升级 ({tower.GetUpgradeCost()} 废料)";
             _upgradeButton.Disabled = false;
         }
 
         int refund = (int)Mathf.Round(tower.TotalSpent * 0.7f);
-        _sellButton.Text = $"卖塔 (+{refund} 金)";
+        _sellButton.Text = $"卖塔 (+{refund} 废料)";
     }
 }

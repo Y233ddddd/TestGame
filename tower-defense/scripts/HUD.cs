@@ -3,7 +3,7 @@ using Godot;
 namespace TowerDefense;
 
 /// <summary>
-/// HUD：CanvasLayer + Control，三行 Label 显示金币 / 生命 / 波次。
+/// HUD：CanvasLayer + Control，三行 Label 显示废料 / 防线耐久 / 波次。
 /// 连接 GameManager 的 GoldChanged / LivesChanged 与 WaveManager 的 WaveStarted 信号更新。
 /// </summary>
 public partial class HUD : CanvasLayer
@@ -42,18 +42,19 @@ public partial class HUD : CanvasLayer
         var label = new Label();
         label.Position = position;
         label.AddThemeFontSizeOverride("font_size", 26);
+        label.AddThemeColorOverride("font_color", WastelandTheme.Text);
         AddChild(label);
         return label;
     }
 
     private void OnGoldChanged(int gold)
     {
-        _goldLabel.Text = $"金币 {gold}";
+        _goldLabel.Text = $"废料 {gold}";
     }
 
     private void OnLivesChanged(int lives)
     {
-        _livesLabel.Text = $"生命 {lives}";
+        _livesLabel.Text = $"防线耐久 {lives}";
     }
 
     private void OnWaveStarted(int waveIndex)

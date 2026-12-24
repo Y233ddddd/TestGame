@@ -3,7 +3,7 @@ using Godot;
 namespace TowerDefense;
 
 /// <summary>
-/// 敌人信息面板：底部显示选中敌人的实时血量（当前/最大）。
+/// 敌人信息面板：底部显示选中丧尸的种类与实时血量（当前/最大）。
 /// 持有选中敌人引用，_Process 里实时读取；敌人死亡失效则清空显示。
 /// </summary>
 public partial class EnemyInfoPanel : CanvasLayer
@@ -16,6 +16,7 @@ public partial class EnemyInfoPanel : CanvasLayer
         _label = new Label();
         _label.Position = new Vector2(20f, 650f);
         _label.AddThemeFontSizeOverride("font_size", 26);
+        _label.AddThemeColorOverride("font_color", WastelandTheme.Text);
         _label.Visible = false;
         AddChild(_label);
     }
@@ -42,6 +43,6 @@ public partial class EnemyInfoPanel : CanvasLayer
             _label.Visible = false;
             return;
         }
-        _label.Text = $"血量 {Mathf.CeilToInt(_selected.Health)}/{Mathf.CeilToInt(_selected.MaxHealth)}";
+        _label.Text = $"{Enemy.DisplayName(_selected.Type)} 血量 {Mathf.CeilToInt(_selected.Health)}/{Mathf.CeilToInt(_selected.MaxHealth)}";
     }
 }

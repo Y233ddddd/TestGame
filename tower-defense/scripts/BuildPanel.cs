@@ -3,7 +3,7 @@ using Godot;
 namespace TowerDefense;
 
 /// <summary>
-/// 选塔面板：3 个按钮（箭塔/炮塔/法师），点按钮发 TowerSelected 信号通知建塔类型。
+/// 选塔面板：3 个按钮（机枪哨塔/榴弹炮塔/狙击塔），点按钮发 TowerSelected 信号通知建塔类型。
 /// </summary>
 public partial class BuildPanel : Control
 {
@@ -12,9 +12,10 @@ public partial class BuildPanel : Control
 
     public override void _Ready()
     {
-        AddTowerButton("箭塔 (60 金)", TowerType.Arrow, 0);
-        AddTowerButton("炮塔 (100 金)", TowerType.Cannon, 1);
-        AddTowerButton("法师 (80 金)", TowerType.Mage, 2);
+        Theme = WastelandTheme.BuildPanelTheme();
+        AddTowerButton("机枪哨塔 (60 废料)", TowerType.MachineGun, 0);
+        AddTowerButton("榴弹炮塔 (100 废料)", TowerType.Grenade, 1);
+        AddTowerButton("狙击塔 (80 废料)", TowerType.Sniper, 2);
     }
 
     private void AddTowerButton(string text, TowerType type, int index)
@@ -22,7 +23,7 @@ public partial class BuildPanel : Control
         var button = new Button();
         button.Text = text;
         button.Position = new Vector2(0f, index * 40f);
-        button.Size = new Vector2(180f, 34f);
+        button.Size = new Vector2(200f, 34f);
         button.Pressed += () => EmitSignal(SignalName.TowerSelected, (int)type);
         AddChild(button);
     }
