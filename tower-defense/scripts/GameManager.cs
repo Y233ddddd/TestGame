@@ -53,6 +53,41 @@ public partial class GameManager : Node2D
         }
     }
 
+    /// <summary>鼠标左键点击：用世界坐标做距离命中，命中未建塔的塔位则弹选塔面板。</summary>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event is not InputEventMouseButton mouseButton
+            || !mouseButton.Pressed
+            || mouseButton.ButtonIndex != MouseButton.Left)
+        {
+            return;
+        }
+
+        Vector2 mouseWorld = GetCanvasTransform().AffineInverse() * mouseButton.Position;
+        TowerSlot nearest = null;
+        float nearestDistance = TowerSlot.ClickRadius;
+
+        foreach (TowerSlot slot in _slots)
+        {
+            if (slot.IsBuilt)
+            {
+                continue;
+            }
+            float distance = mouseWorld.DistanceTo(slot.GlobalPosition);
+            if (distance <= nearestDistance)
+            {
+                nearestDistance = distance;
+                nearest = slot;
+            }
+        }
+
+        if (nearest != null)
+        {
+            OnTowerSlotClicked(nearest);
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     /// <summary>按 Path.TowerSlots 坐标创建塔位。</summary>
     private void CreateTowerSlots()
     {
@@ -63,7 +98,6 @@ public partial class GameManager : Node2D
             slot.TowerScene = towerScene;
             slot.Position = Path.TowerSlots[i];
             AddChild(slot);
-            slot.Clicked += OnTowerSlotClicked;
             _slots.Add(slot);
         }
         GD.Print($"[GameManager] 创建 {_slots.Count} 个塔位。");
