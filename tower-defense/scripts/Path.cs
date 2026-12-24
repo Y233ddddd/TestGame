@@ -16,32 +16,32 @@ public partial class Path : Node2D
     /// <summary>相邻车道间距（像素）。</summary>
     public const float LaneWidth = 30f;
 
-    /// <summary>敌人行走路径点（Godot 坐标，Y 向下）。入口在左、出口在右。</summary>
+    /// <summary>敌人行走路径点（Godot 坐标，Y 向下）。入口在左上、终点在右下，两端留边距、同屏可见。</summary>
     public static readonly Vector2[] Waypoints =
     {
-        new Vector2(0f, 200f),
-        new Vector2(300f, 200f),
-        new Vector2(300f, 480f),
-        new Vector2(600f, 480f),
-        new Vector2(600f, 200f),
-        new Vector2(980f, 200f),
-        new Vector2(980f, 480f),
-        new Vector2(1280f, 480f),
+        new Vector2(80f, 180f),
+        new Vector2(320f, 180f),
+        new Vector2(320f, 420f),
+        new Vector2(640f, 420f),
+        new Vector2(640f, 180f),
+        new Vector2(960f, 180f),
+        new Vector2(960f, 420f),
+        new Vector2(1200f, 420f),
     };
 
     /// <summary>固定塔位（10 个，均匀分布在路径两侧）。</summary>
     public static readonly Vector2[] TowerSlots =
     {
-        new Vector2(150f, 100f),
-        new Vector2(450f, 100f),
-        new Vector2(750f, 100f),
-        new Vector2(1100f, 100f),
-        new Vector2(150f, 600f),
-        new Vector2(450f, 600f),
-        new Vector2(750f, 600f),
-        new Vector2(1100f, 600f),
-        new Vector2(450f, 340f),
-        new Vector2(790f, 340f),
+        new Vector2(200f, 70f),
+        new Vector2(480f, 70f),
+        new Vector2(800f, 70f),
+        new Vector2(1080f, 70f),
+        new Vector2(200f, 560f),
+        new Vector2(480f, 560f),
+        new Vector2(800f, 560f),
+        new Vector2(1080f, 560f),
+        new Vector2(480f, 300f),
+        new Vector2(800f, 300f),
     };
 
     // 末日废土配色：地面冷灰黑、公路冷灰、建塔位冷绿、出口血红。
@@ -79,8 +79,11 @@ public partial class Path : Node2D
             DrawArc(slot, 9f, 0f, Mathf.Tau, 24, TowerSlotOutline, 2f);
         }
 
-        // 3) 画入口（绿）/ 出口（红）标记
-        DrawCircle(Waypoints[0], 8f, EntranceColor);
-        DrawCircle(Waypoints[^1], 8f, ExitColor);
+        // 3) 画入口（辐射绿）/ 终点基地（血红）标记：加大加描边，让入口和要守的终点一眼可见
+        DrawCircle(Waypoints[0], 12f, EntranceColor);
+        DrawArc(Waypoints[0], 12f, 0f, Mathf.Tau, 32, Colors.White, 2f);
+        DrawCircle(Waypoints[^1], 14f, ExitColor);
+        DrawArc(Waypoints[^1], 14f, 0f, Mathf.Tau, 32, Colors.White, 2f);
+        DrawCircle(Waypoints[^1], 5f, new Color(1f, 0.85f, 0.85f));
     }
 }
