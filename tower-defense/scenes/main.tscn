@@ -1,6 +1,13 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/GameManager.cs" id="1_gamemanager"]
+[ext_resource type="PackedScene" path="res://scenes/map.tscn" id="2_map"]
+[ext_resource type="Script" path="res://scripts/WaveManager.cs" id="3_wavemanager"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_gamemanager")
+
+[node name="Map" parent="." instance=ExtResource("2_map")]
+
+[node name="WaveManager" type="Node2D" parent="."]
+script = ExtResource("3_wavemanager")

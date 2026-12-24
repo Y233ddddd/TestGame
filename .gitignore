@@ -2,3 +2,7 @@
 .dotnet-home/
 .nuget-packages/
 .godot-userdata/
+
+# 运行/调试日志
+*.log
+
