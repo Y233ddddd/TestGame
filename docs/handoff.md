@@ -1,94 +1,122 @@
-# 项目交接报告（Handoff）
+# 项目交接报告（Handoff · 完成版）
 
 > 生成时间：2026-12-24
 > 接手的 agent：请先读完本文件 + `docs/decisions-tower-defense.md` + 根目录 `AGENTS.md`，再动手做任何事。
 
 ## 一、项目是什么
 
-2D 塔防游戏，对标《王国保卫战》（Kingdom Rush）。目标：学习塔防实现（用户会 C#、从没用过 Godot），做一个能完整通关一局的核心循环 demo，不追求商业级完整度。平台 Windows 桌面，1280×720，正俯视（top-down），占位图形（方块敌人、圆形塔、灰色路径带）。
+2D 塔防游戏 demo，对标《王国保卫战》（Kingdom Rush）。学习练手项目，重点是吃透塔防实现，不追求商业级完整度。Windows 桌面，1280×720，正俯视，占位图形（方块敌人、圆形塔、灰色路径带）。
 
-## 二、技术栈与开发环境（关键，必读）
+## 二、当前进度（已全部完成）
+
+- ✅ M0：项目骨架
+- ✅ M1：地图/路径/塔位 + 敌人沿路径移动 + 8 波生成
+- ✅ M2：3 种塔建造 + 攻击 + 子弹/炮弹 + 敌人受击死亡掉钱
+- ✅ M3：金币 HUD + 塔升级 + 卖塔
+- ✅ M4：胜负判定（20 生命）+ 逐波递增 + 每波奖励 + 点击敌人实时看血量
+- ✅ 扩展：宽路面 3 车道敌人并排（炮塔溅射更有价值）
+- ✅ 已 push 到 GitHub：https://github.com/Y233ddddd/TestGame（master 分支）
+
+核心循环可完整通关一局：建塔 → 升级 → 卖塔 → 杀敌掉钱 → 撑过 8 波胜利 / 漏怪 20 只失败。
+
+## 三、技术栈与开发环境（关键，必读）
 
 - 引擎：**Godot 4.8 stable mono（.NET 版）**，路径 `E:\下载\Godot_v4.8-stable_mono_win64\`
-  - headless 验证用 `Godot_v4.8-stable_mono_win64_console.exe`（不要用不带 console 的）
-- 语言：C#，TargetFramework **net10.0**
-- **.NET 版本必须是 .NET 10**（Godot 4.8 要求 net10.0，不是 .NET 8！）。本机已装 10.0.116（与 8.0.300 并存）。
-- 项目根：`E:\AI_TF_TestGame\tower-defense\`；工作区根：`E:\AI_TF_TestGame\`
+  - headless 验证用 `Godot_v4.8-stable_mono_win64_console.exe`（带 console 的）
+- 语言：C#，TargetFramework **net10.0**（**必须是 .NET 10，不是 8**；本机已装 10.0.116）
+- 项目根：`E:\AI_TF_TestGame\tower-defense\`；git 仓库根：`E:\AI_TF_TestGame\`
 
 ### 离线构建（sandbox 连不上外网，必须这样构建）
-1. `tower-defense/NuGet.config` 已指向 Godot 自带包源 `E:/下载/Godot_v4.8-stable_mono_win64/GodotSharp/Tools/nupkgs`（不用联网下 NuGet）。
-2. dotnet 配置与 NuGet 缓存重定向到工作区内（否则 dotnet 首次运行会写 `C:\Users\...\.dotnet` 被 sandbox 拒绝）：
-   ```powershell
-   $env:DOTNET_CLI_HOME = 'E:\AI_TF_TestGame\.dotnet-home'
-   $env:NUGET_PACKAGES = 'E:\AI_TF_TestGame\.nuget-packages'
-   ```
-3. Godot 的 `user://` 重定向到工作区内（否则写 `%APPDATA%` 被 sandbox 拒绝）：
-   ```powershell
-   $env:APPDATA = 'E:\AI_TF_TestGame\.godot-userdata'
-   ```
 
-### 验证命令（M0/M1 都这样跑，M2 以后照用）
 ```powershell
-# 编译
-$env:DOTNET_CLI_HOME='E:\AI_TF_TestGame\.dotnet-home'; $env:NUGET_PACKAGES='E:\AI_TF_TestGame\.nuget-packages'
+$env:DOTNET_CLI_HOME = 'E:\AI_TF_TestGame\.dotnet-home'
+$env:NUGET_PACKAGES = 'E:\AI_TF_TestGame\.nuget-packages'
 dotnet build 'E:\AI_TF_TestGame\tower-defense\TowerDefense.csproj' -c Debug
-
-# headless 运行（固定 60fps，跑足帧数）
-$env:APPDATA='E:\AI_TF_TestGame\.godot-userdata'
-& 'E:\下载\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe' --headless --fixed-fps 60 --path 'E:\AI_TF_TestGame\tower-defense' --quit-after 20000 2>&1
 ```
-启动时会有一条无关告警 `ERROR: Failed to read the root certificate store`（sandbox 限制 Windows 证书 API，游戏不联网、无关），可忽略。
 
-## 三、当前进度
+`NuGet.config` 已指向 Godot 自带包源，不用联网。
 
-- ✅ **M0**：项目骨架（project.godot + main.tscn + GameManager.cs + TowerDefense.csproj + icon.svg + NuGet.config + .gitignore）
-- ✅ **M1**：地图/路径/塔位 + 敌人沿路径移动 + 8 波生成
-  - 文件：`Path.cs`（8 蛇形路径点 + 10 固定塔位 + _Draw 画占位图形）、`Enemy.cs`（沿路径匀速走、到终点 QueueFree）、`WaveManager.cs`（8 波）、`map.tscn`、`enemy.tscn`、`GameManager.cs`（统筹）、`main.tscn`
-  - 波次数量：5/6/8/10/12/14/16/18；同波间隔 0.8s；波间间隔 4s
-- ⏳ **M2（下一步）**：3 种塔建造 + 攻击 + 子弹/炮弹 + 敌人受击死亡掉钱
-- ⏳ **M3**：金币 + 塔升级 + 卖塔 + HUD
-- ⏳ **M4**：胜负判定（20 点生命）+ 平衡调优
+### headless 运行（验证用，M2 以后都这样跑）
 
-git：已 init，本地提交。HEAD = `1f28fdc`（M1），M0 = `7d0f191`。**尚未 push 到 GitHub**（用户代理没开，连不上 `https://github.com/Y233ddddd/TestGame`；代理地址见 AGENTS.md 的 `http://127.0.0.1:xxxxx`，端口待用户补）。
+```powershell
+$env:APPDATA = 'E:\AI_TF_TestGame\.godot-userdata'
+& 'E:\下载\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe' --headless --fixed-fps 60 --path 'E:\AI_TF_TestGame\tower-defense' --quit-after 15000 -- --test-autobuild 2>&1
+```
 
-## 四、设计决策（详见 docs/decisions-tower-defense.md，必读）
+**测试桩参数**（`--` 后面的用户参数，用于 headless 验证）：
+- `--test-autobuild`：自动建满 10 座满级塔，验证胜利分支（最终金币 2034、生命 20）
+- `--test-fail`：不建塔，验证失败分支（生命归零、金币 300）
+- `--test-upgrade`：建塔→升级→卖塔，验证金币序列 200→140→100→40→152
 
-关键数值速查（完整表格见 decisions 文件）：
-- **塔**：箭塔 造价60/升L2=40/升L3=60，伤害20→35→55，攻速0.5s，射程180，单体；炮塔 100/60/90，35→60→90，1.5s，160，范围溅射；法师 80/50/80，40→70→110，1.0s，220，高伤远射程。3 级线性升级。
-- **敌人（普通）**：血量80 / 速度60 / 掉落10。逐波递增「血量×1.18、速度+2、掉落+2」**尚未实现**（M1 只做了数量波次，这块留 M2/M4）。
-- **经济**：初始 200，每波通关奖励 +20，杀怪掉钱，卖塔返 70%。
-- **胜负**：20 点生命，漏一个扣 1，撑过 8 波赢。
-- **架构**：8 个类（GameManager / WaveManager / Path / Enemy / Tower / TowerSlot / Projectile / BuildPanel）+ 信号解耦。
+启动时 `ERROR: Failed to read the root certificate store` 是 sandbox 限制证书 API 的无害告警，可忽略。
 
-## 五、团队分工
+## 四、代码结构
 
-- **主策划（lead，本 agent）**：定方向、数值、评审整合各子代理产出。
-- **程序员子代理**（DSH 原生 subagent，名字 `programmer`）：写代码，M0–M4 各里程碑，一个里程碑一交。
-- 美术子代理 / UI 子代理 / 游戏测试子代理：M2/M3 之后按需开。
+### 脚本（`tower-defense/scripts/`，11 个）
 
-## 六、重要坑 / 教训（接手必读）
+| 文件 | 职责 |
+|---|---|
+| `GameManager.cs` | 总控：金币/生命/胜负判定、建塔升级卖塔、点击塔位与敌人、存活计数 |
+| `WaveManager.cs` | 8 波调度、逐波递增、每波奖励信号 |
+| `Path.cs` | 蛇形路径点、10 塔位、车道常量（LaneCount=3/LaneWidth=30）、路径绘制 |
+| `Enemy.cs` | 敌人：沿车道偏移路径走、受击掉血、死亡掉钱、漏怪、选中高亮 |
+| `Tower.cs` | 塔：3 类型、索敌攻击、3 级升级（只升伤害）、累计投入 |
+| `TowerSlot.cs` | 塔位：建塔、卖塔（返累计投入 70%） |
+| `Projectile.cs` | 子弹/炮弹：飞行命中、炮塔范围溅射（半径 70） |
+| `BuildPanel.cs` | 建塔面板（3 种塔按钮） |
+| `TowerPanel.cs` | 升级/卖塔面板 |
+| `HUD.cs` | 金币/生命/波次三行显示 |
+| `EnemyInfoPanel.cs` | 底部敌人血量面板（点击敌人后实时刷新） |
 
-1. **.NET 版本**：Godot 4.8 要 .NET 10，csproj 写 `net10.0`，别写回 `net8.0`。
-2. **sandbox 网络受限**：pwsh 连不上外网（nuget.org / github 都连不上）。构建走本地 nupkgs 离线源；GitHub push 需用户开代理。
-3. **dotnet 首次运行**会写 `C:\Users\...\.dotnet`，必须 `DOTNET_CLI_HOME` 重定向，否则 sandbox 拒绝。
-4. **headless 的 --fixed-fps 60**：delta 是 1/60（正常），但浮点累计有误差（240 帧可能略 < 4s）。验证时 `--quit-after` 给足帧数（如 20000）。
-5. **波次计数 bug 教训**（M1 踩过、已修）：WaveManager 的 `_spawnedInWave` 每波开始必须归零，否则计数跨波累积、只生成 18 只而不是 89 只。
-6. **headless 无渲染**：无法截图，画面效果靠用户在 Godot 编辑器里跑（视觉验收由用户拍板，见 AGENTS.md）。
-7. **删除红线**：删除走三步（复审→预演→先移动再删除），见 AGENTS.md。
-8. **交差按 prove-it 格式**：做了什么 / 测试命令与结果 / 截图路径 / 没验证到的。见 AGENTS.md。
-9. **日志不入库**：`*.log` 已在根 .gitignore；诊断日志记得删。
+### 场景（`tower-defense/scenes/`，6 个）
 
-## 七、M2 任务要点（下一步直接照这个派活）
+`main.tscn`、`map.tscn`、`enemy.tscn`、`tower.tscn`、`projectile.tscn`、`hud.tscn`
 
-给程序员子代理派 M2（只动 `tower-defense/` 内文件）：
-- 新增 `Tower.cs`（索敌/攻击/升级，3 种塔数据）、`TowerSlot.cs`（塔位：可点击、可建塔）、`Projectile.cs`（子弹/炮弹飞行 + 命中）、`scenes/tower.tscn`、`scenes/projectile.tscn`
-- 交互：点塔位 → 弹选塔面板（3 种塔）→ 放置；3 种塔攻击敌人；敌人受击扣血、死亡掉钱（`Enemy.DropGold` 字段已备好，结算到金币）
-- 塔差异：箭塔单体高射速、炮塔范围溅射、法师高伤远射程
-- 完成标准：headless 下塔能打死敌人、金币增加
+## 五、玩法与数值速查
 
-## 八、待办 / 待确认
+**塔**（3 级线性升级，只升伤害）：
 
-- GitHub push（等用户开代理、补代理端口）
-- 逐波数值递增（血量×1.18 等）未做
-- 塔位精确坐标已定（`Path.cs` 的 `TowerSlots` 10 个点）
-- 美术占位（demo 用程序化图形；正式美术资源需求清单后续由美术子代理出）
+| 塔 | 造价 | 伤害 L1→L2→L3 | 攻速 | 射程 | 特点 |
+|---|---|---|---|---|---|
+| 箭塔 | 60（升 40/60） | 20→35→55 | 0.5s | 180 | 单体高射速 |
+| 炮塔 | 100（升 60/90） | 35→60→90 | 1.5s | 160 | 范围溅射 70px |
+| 法师 | 80（升 50/80） | 40→70→110 | 1.0s | 220 | 高伤远射程 |
+
+**敌人**：波 1 血量 80 / 速度 60 / 掉落 10；每波 血量×1.18、速度+2、掉落+2（第 8 波约 255/74/24）。
+
+**经济与胜负**：初始金币 200、生命 20；杀怪掉钱 + 每波通关奖励 +20；卖塔返 70%；漏 1 只扣 1 命，扣光失败，撑过 8 波胜利。
+
+**车道**：路面宽 100px，3 车道（间距 30px），敌人随机走一列并排前进。
+
+## 六、架构要点（接手改代码前必读）
+
+1. **信号解耦**：`Enemy.Died/Leaked`、`WaveManager.EnemySpawned/WaveStarted/WaveCompleted`、`GameManager.GoldChanged/LivesChanged`、面板点击信号，GameManager 是中枢。
+2. **塔索敌**：`GetTree().GetNodesInGroup("enemies")` 遍历 + `GlobalPosition` 距离判断（统一全局坐标）。
+3. **点击机制**：不用 Area2D 物理拾取（M2 踩过坑），改用 `GameManager._UnhandledInput` 用鼠标世界坐标算距离命中——塔位优先，其次敌人，空白取消。
+4. **多车道**：`Enemy.BuildLanePath()` 按段法向量 `(-d.Y, d.X)` 偏移路径点，偏移 = 车道偏移 × 30。
+5. **敌人信号用闭包连接**（`enemy.Died += gold => OnEnemyDied(enemy, gold)`），确保拿到敌人引用清空选中（修过悬空引用崩溃 bug）。
+
+## 七、重要坑 / 教训
+
+1. **.NET 版本**：csproj 必须 `net10.0`，别改回 `net8.0`。
+2. **构建环境变量**：`DOTNET_CLI_HOME`/`NUGET_PACKAGES`/`APPDATA` 必须重定向到工作区，否则 sandbox 拒绝写系统目录。
+3. **headless 无渲染**：截不了图，画面效果靠用户在 Godot 编辑器里跑（视觉验收由用户拍板）。
+4. **push 需要更宽权限**：git 内部用 MSYS sh 调 ssh，sh 在 sandbox 下建不了信号管道（Win32 error 5），所以 `git push` 要在 danger-full-access 模式下执行。
+5. **波次计数归零**：WaveManager 每波开始 `_spawnedInWave` 必须归零（M1 踩过、已修）。
+6. **删除走三步**：复审→预演→先移动再删除（见根目录 AGENTS.md）。
+7. **私钥安全**：`E:\AI_TF_TestGame\.ssh\id_ed25519` 别删、别外传、别提交（.gitignore 已忽略 `.ssh/`）。
+
+## 八、GitHub 与 SSH
+
+- 仓库：`https://github.com/Y233ddddd/TestGame`（SSH remote：`git@github.com:Y233ddddd/TestGame.git`，master 分支）
+- SSH 私钥：`E:\AI_TF_TestGame\.ssh\id_ed25519`
+- SSH 配置：`E:\AI_TF_TestGame\.ssh\config`（走本地代理 `127.0.0.1:26561` + 指定私钥）
+- git 已配 `core.sshCommand` 指向该 config，以后 `git push` 即可（需 danger-full-access）
+
+## 九、待办 / 可选扩展（决策文档里预留，未做）
+
+- 手动开波按钮、暂停、2x 加速
+- 更多敌人种类（快速/肉盾/飞行）
+- 兵营（近战拦截塔）
+- 正式美术资源替换占位图形
+- 平衡调优（炮塔射程 160 对最外侧车道略勉强，测试员建议可上调到 175~180）
