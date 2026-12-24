@@ -8,6 +8,9 @@ namespace TowerDefense;
 /// </summary>
 public partial class WaveManager : Node2D
 {
+    /// <summary>生成一个敌人时发出，携带该敌人引用（供 GameManager 绑定死亡信号）。</summary>
+    [Signal] public delegate void EnemySpawnedEventHandler(Enemy enemy);
+
     /// <summary>敌人场景；场景里未指定时用默认路径加载。</summary>
     [Export] public PackedScene EnemyScene { get; set; }
 
@@ -106,5 +109,6 @@ public partial class WaveManager : Node2D
         Enemy enemy = EnemyScene.Instantiate<Enemy>();
         AddChild(enemy);
         _spawnedInWave++;
+        EmitSignal(SignalName.EnemySpawned, enemy);
     }
 }
