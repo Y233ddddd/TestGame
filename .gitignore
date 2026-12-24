@@ -1,0 +1,4 @@
+# 本地工具缓存（sandbox 重定向产物，不入库）
+.dotnet-home/
+.nuget-packages/
+.godot-userdata/
