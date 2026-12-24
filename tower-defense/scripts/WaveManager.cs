@@ -11,6 +11,9 @@ public partial class WaveManager : Node2D
     /// <summary>生成一个敌人时发出，携带该敌人引用（供 GameManager 绑定死亡信号）。</summary>
     [Signal] public delegate void EnemySpawnedEventHandler(Enemy enemy);
 
+    /// <summary>每波开始时发出，携带该波下标（0 起，供 HUD 显示波次）。</summary>
+    [Signal] public delegate void WaveStartedEventHandler(int waveIndex);
+
     /// <summary>敌人场景；场景里未指定时用默认路径加载。</summary>
     [Export] public PackedScene EnemyScene { get; set; }
 
@@ -31,6 +34,9 @@ public partial class WaveManager : Node2D
 
     /// <summary>8 波是否全部生成完毕。</summary>
     public bool AllWavesDone { get; private set; } = false;
+
+    /// <summary>总波数（与 WaveCounts 长度一致）。</summary>
+    public static int TotalWaves => WaveCounts.Length;
 
     public override void _Ready()
     {
@@ -70,6 +76,7 @@ public partial class WaveManager : Node2D
                 _waveActive = true;
                 _spawnedInWave = 0; // 每波开始时重置本波已生成数量
                 GD.Print($"[WaveManager] 第 {_waveIndex + 1} 波开始，数量 {WaveCounts[_waveIndex]}。");
+                EmitSignal(SignalName.WaveStarted, _waveIndex);
             }
             return;
         }

@@ -3,7 +3,7 @@ using Godot;
 namespace TowerDefense;
 
 /// <summary>
-/// 塔位：记录建塔状态、可建造指定类型的塔。
+/// 塔位：记录建塔状态、可建造指定类型的塔、可卖塔（返还累计投入 70%）。
 /// 点击检测由 GameManager 用鼠标坐标距离判断（不依赖 Area2D 物理拾取，更可靠）。
 /// </summary>
 public partial class TowerSlot : Area2D
@@ -30,5 +30,19 @@ public partial class TowerSlot : Area2D
         tower.Position = Vector2.Zero;
         AddChild(tower);
         Tower = tower;
+    }
+
+    /// <summary>卖出塔：返还累计投入的 70%，并移除塔。</summary>
+    public int SellTower()
+    {
+        if (Tower == null)
+        {
+            return 0;
+        }
+        int refund = (int)Mathf.Round(Tower.TotalSpent * 0.7f);
+        Tower.SetProcess(false);
+        Tower.QueueFree();
+        Tower = null;
+        return refund;
     }
 }

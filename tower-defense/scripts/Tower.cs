@@ -12,12 +12,15 @@ public enum TowerType
 
 /// <summary>
 /// 塔：索敌、攻击、发射子弹/炮弹。
-/// M2 只实现 L1；L2/L3 数值与升级费用已写入，为 M3 升级预留。
+/// M3：支持 3 级升级（只提升伤害，攻速/射程按类型固定），累计投入用于卖塔返还。
 /// </summary>
 public partial class Tower : Node2D
 {
     /// <summary>炮塔溅射半径（像素）。</summary>
     public const float SplashRadius = 70f;
+
+    /// <summary>最高等级。</summary>
+    public const int MaxLevel = 3;
 
     /// <summary>三种塔的造价（按 TowerType 枚举顺序）。</summary>
     public static readonly int[] Costs = { 60, 100, 80 };
@@ -52,6 +55,11 @@ public partial class Tower : Node2D
     public float AttackInterval { get; private set; }
     public float Range { get; private set; }
 
+    /// <summary>累计投入（造价 + 升级费），卖塔按它返 70%。</summary>
+    public int TotalSpent { get; private set; } = 0;
+
+    public bool IsMaxLevel => Level >= MaxLevel;
+
     private float _cooldown = 0f;
 
     public override void _Ready()
@@ -60,6 +68,7 @@ public partial class Tower : Node2D
         {
             ProjectileScene = GD.Load<PackedScene>("res://scenes/projectile.tscn");
         }
+        TotalSpent = Costs[(int)Type];
         ApplyLevel(Level);
         QueueRedraw();
     }
@@ -71,6 +80,28 @@ public partial class Tower : Node2D
         Damage = DamageByType[typeIdx][level - 1];
         AttackInterval = AttackIntervalByType[typeIdx];
         Range = RangeByType[typeIdx];
+    }
+
+    /// <summary>当前升到下一级所需的费用；满级返回 0。</summary>
+    public int GetUpgradeCost()
+    {
+        if (Level >= MaxLevel)
+        {
+            return 0;
+        }
+        return UpgradeCosts[(int)Type, Level - 1];
+    }
+
+    /// <summary>升级一级：累计投入增加、只提升伤害（攻速/射程固定）。</summary>
+    public void Upgrade()
+    {
+        if (Level >= MaxLevel)
+        {
+            return;
+        }
+        TotalSpent += GetUpgradeCost();
+        ApplyLevel(Level + 1);
+        QueueRedraw();
     }
 
     public override void _Process(double delta)
@@ -148,7 +179,10 @@ public partial class Tower : Node2D
             TowerType.Mage => new Color(0.55f, 0.4f, 0.85f),
             _ => new Color(0.5f, 0.5f, 0.5f),
         };
-        DrawCircle(Vector2.Zero, 14f, body);
-        DrawArc(Vector2.Zero, 14f, 0f, Mathf.Tau, 24, new Color(0.1f, 0.1f, 0.1f), 2f);
+        // 升级可见变化：圆半径随等级 +2，颜色随等级变深。
+        float radius = 14f + (Level - 1) * 2f; // L1=14、L2=16、L3=18
+        body = body.Darkened((Level - 1) * 0.12f);
+        DrawCircle(Vector2.Zero, radius, body);
+        DrawArc(Vector2.Zero, radius, 0f, Mathf.Tau, 24, new Color(0.1f, 0.1f, 0.1f), 2f);
     }
 }
