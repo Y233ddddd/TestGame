@@ -1,12 +1,18 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/GameManager.cs" id="1_gamemanager"]
 [ext_resource type="PackedScene" path="res://scenes/map.tscn" id="2_map"]
 [ext_resource type="Script" path="res://scripts/WaveManager.cs" id="3_wavemanager"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
+[ext_resource type="Script" path="res://scripts/MusicPlayer.cs" id="5_musicplayer"]
+[ext_resource type="AudioStream" path="res://assets/music/theme.wav" id="6_music"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_gamemanager")
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_music")
+script = ExtResource("5_musicplayer")
 
 [node name="Map" parent="." instance=ExtResource("2_map")]
 
