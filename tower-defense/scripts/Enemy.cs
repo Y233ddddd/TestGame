@@ -4,6 +4,7 @@ namespace TowerDefense;
 
 /// <summary>
 /// 敌人：沿固定路径点匀速前进，到达终点视为漏怪（发 Leaked）。
+/// 宽路面多列并排：每个敌人随机选一条车道（-1/0/+1），按车道偏移后的路径行走。
 /// 加入 "enemies" 分组供塔索敌与点击选中，支持受击扣血、死亡掉钱、选中高亮。
 /// </summary>
 public partial class Enemy : Node2D
@@ -29,9 +30,13 @@ public partial class Enemy : Node2D
     /// <summary>敌人漏怪信号（到达终点）。</summary>
     [Signal] public delegate void LeakedEventHandler();
 
+    /// <summary>车道随机数生成器（种子只初始化一次，保证每次运行车道分布随机）。</summary>
+    private static readonly RandomNumberGenerator LaneRng = NewLaneRng();
+
     private Vector2[] _path;
     private int _targetIndex = 0; // 下一个要到达的路径点下标
     private bool _dead = false;
+    private int _laneOffset = 0;  // 车道偏移 -1/0/+1
 
     private bool _selected = false;
     /// <summary>是否被玩家选中（高亮显示）。</summary>
@@ -49,16 +54,38 @@ public partial class Enemy : Node2D
         }
     }
 
+    private static RandomNumberGenerator NewLaneRng()
+    {
+        var rng = new RandomNumberGenerator();
+        rng.Randomize();
+        return rng;
+    }
+
     public override void _Ready()
     {
         Health = MaxHealth;
-        _path = Path.Waypoints;
+        _laneOffset = LaneRng.RandiRange(-1, 1);
+        _path = BuildLanePath(_laneOffset);
         AddToGroup("enemies");
         if (_path.Length > 0)
         {
             GlobalPosition = _path[0];
         }
         _targetIndex = 1; // 从第二个点开始移动
+    }
+
+    /// <summary>按车道偏移计算偏移后的路径点：每个点沿所在段法向量平移 laneOffset * LaneWidth。</summary>
+    private static Vector2[] BuildLanePath(int laneOffset)
+    {
+        Vector2[] result = new Vector2[Path.Waypoints.Length];
+        for (int i = 0; i < Path.Waypoints.Length; i++)
+        {
+            int seg = Mathf.Min(i, Path.Waypoints.Length - 2);
+            Vector2 dir = (Path.Waypoints[seg + 1] - Path.Waypoints[seg]).Normalized();
+            Vector2 normal = new Vector2(-dir.Y, dir.X);
+            result[i] = Path.Waypoints[i] + normal * (laneOffset * Path.LaneWidth);
+        }
+        return result;
     }
 
     public override void _Process(double delta)

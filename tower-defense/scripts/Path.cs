@@ -8,7 +8,13 @@ namespace TowerDefense;
 public partial class Path : Node2D
 {
     /// <summary>路径带宽（像素）。</summary>
-    public const float PathWidth = 40f;
+    public const float PathWidth = 100f;
+
+    /// <summary>车道数（宽路面多列并排）。</summary>
+    public const int LaneCount = 3;
+
+    /// <summary>相邻车道间距（像素）。</summary>
+    public const float LaneWidth = 30f;
 
     /// <summary>敌人行走路径点（Godot 坐标，Y 向下）。入口在左、出口在右。</summary>
     public static readonly Vector2[] Waypoints =
