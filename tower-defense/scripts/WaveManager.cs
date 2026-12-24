@@ -5,14 +5,18 @@ namespace TowerDefense;
 /// <summary>
 /// 波次管理：按波次表定时实例化敌人，共 8 波。
 /// 同波敌人间隔约 0.8 秒，波与波之间间隔约 4 秒（留足消化时间）。
+/// 逐波递增敌人数值：血量 ×1.18、速度 +2、掉落 +2。
 /// </summary>
 public partial class WaveManager : Node2D
 {
-    /// <summary>生成一个敌人时发出，携带该敌人引用（供 GameManager 绑定死亡信号）。</summary>
+    /// <summary>生成一个敌人时发出，携带该敌人引用（供 GameManager 绑定信号）。</summary>
     [Signal] public delegate void EnemySpawnedEventHandler(Enemy enemy);
 
     /// <summary>每波开始时发出，携带该波下标（0 起，供 HUD 显示波次）。</summary>
     [Signal] public delegate void WaveStartedEventHandler(int waveIndex);
+
+    /// <summary>每波生成完毕时发出，携带该波下标（0 起，供 GameManager 发通关奖励）。</summary>
+    [Signal] public delegate void WaveCompletedEventHandler(int waveIndex);
 
     /// <summary>敌人场景；场景里未指定时用默认路径加载。</summary>
     [Export] public PackedScene EnemyScene { get; set; }
@@ -58,6 +62,12 @@ public partial class WaveManager : Node2D
         GD.Print("[WaveManager] 波次调度启动：共 8 波。");
     }
 
+    /// <summary>停止波次生成（游戏结束时调用）。</summary>
+    public void Stop()
+    {
+        _started = false;
+    }
+
     public override void _Process(double delta)
     {
         if (!_started || AllWavesDone)
@@ -95,6 +105,7 @@ public partial class WaveManager : Node2D
             // 当前波出完，进入波间阶段
             _waveActive = false;
             GD.Print($"[WaveManager] 第 {_waveIndex + 1} 波生成完毕（{WaveCounts[_waveIndex]} 只）。");
+            EmitSignal(SignalName.WaveCompleted, _waveIndex);
             _waveIndex++;
             if (_waveIndex >= WaveCounts.Length)
             {
@@ -104,7 +115,7 @@ public partial class WaveManager : Node2D
         }
     }
 
-    /// <summary>生成一个敌人并加入场景。</summary>
+    /// <summary>生成一个敌人并加入场景，按当前波设置逐波递增数值。</summary>
     private void SpawnEnemy()
     {
         if (EnemyScene == null)
@@ -114,6 +125,16 @@ public partial class WaveManager : Node2D
         }
 
         Enemy enemy = EnemyScene.Instantiate<Enemy>();
+        enemy.MaxHealth = 80f * Mathf.Pow(1.18f, _waveIndex);
+        enemy.Speed = 60f + 2f * _waveIndex;
+        enemy.DropGold = 10 + 2 * _waveIndex;
+
+        // 每波第一只生成时打印该波数值，便于验证公式。
+        if (_spawnedInWave == 0)
+        {
+            GD.Print($"[WaveManager] 第 {_waveIndex + 1} 波敌人：血量 {enemy.MaxHealth:0}，速度 {enemy.Speed:0}，掉落 {enemy.DropGold}。");
+        }
+
         AddChild(enemy);
         _spawnedInWave++;
         EmitSignal(SignalName.EnemySpawned, enemy);
